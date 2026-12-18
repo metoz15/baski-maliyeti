@@ -1,0 +1,11 @@
+APK kurulumu (yaklaşık 10 dakika)
+
+1. github.com'da giriş yap, sağ üstte + > New repository. Adı: baski-maliyeti. Create repository.
+2. Açılan sayfada "uploading an existing file" bağlantısına tıkla.
+3. Bu zip'i bilgisayarda aç. İçindeki TÜM dosya ve klasörleri
+   (www, .github, package.json, capacitor.config.json) sayfaya sürükle.
+   Not: .github klasörü gizli olabilir. Mac'te Cmd+Shift+. , Windows'ta Görünüm > Gizli öğeler.
+4. Commit changes'e bas.
+5. Üstteki Actions sekmesine gir. "APK derle" çalışmaya başlar (3-5 dk). Yeşil tik çıkınca ona tıkla.
+6. En altta Artifacts bölümünde baski-maliyeti-apk dosyasını indir, zip'ten çıkan app-debug.apk'yı telefona gönder.
+7. Telefonda APK'ya dokun. "Bilinmeyen kaynaklardan yükle" izni isterse ver.

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Baskı maliyeti</title>
+<style>
+/* Layout: tek ekran. Üstte toplam, ortada filament satırı, altta 2 sütun dokunmatik parça kutuları.
+   Renk: soğuk gri zemin, koyu yazı, tek vurgu rengi turuncu. Yazı: Plex Sans + Plex Mono rakamlar. */
+:root {
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bg: #ECEFF2;
+  --surface: #FFFFFF;
+  --soft: #F3F5F7;
+  --ink: #14202B;
+  --muted: #5B6A78;
+  --line: #D6DCE2;
+  --accent: #C2410C;
+  --on-accent: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11171C; --surface: #1A2229; --soft: #222C35; --ink: #E7ECF0; --muted: #97A5B1;
+    --line: #2D3944; --accent: #FF8A4C; --on-accent: #1A1208; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11171C; --surface: #1A2229; --soft: #222C35; --ink: #E7ECF0; --muted: #97A5B1;
+  --line: #2D3944; --accent: #FF8A4C; --on-accent: #1A1208; color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.35 var(--sans);
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button, input { font-family: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 480px; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; }
+
+/* toplam */
+.total { padding: 6px 2px 2px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.total small { display: block; font: 600 11px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#tAll { font: 600 40px/1.05 var(--mono); letter-spacing: -0.02em; white-space: nowrap; }
+.split { text-align: right; font: 13px/1.5 var(--mono); color: var(--muted); }
+.split b { color: var(--ink); font-weight: 500; }
+
+/* filament */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.inp { position: relative; display: block; min-width: 0; }
+.inp > span { position: absolute; left: 12px; top: 6px; font: 600 10px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); pointer-events: none; }
+.inp input {
+  width: 100%; height: 56px; padding: 18px 36px 0 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--ink);
+  font: 500 20px/1 var(--mono);
+}
+.inp i { position: absolute; right: 12px; bottom: 12px; font: 500 13px/1 var(--mono); font-style: normal; color: var(--muted); pointer-events: none; }
+.meta { margin: 8px 2px 0; display: flex; justify-content: space-between; gap: 10px; font: 12px/1.3 var(--mono); color: var(--muted); }
+.meta span:first-child { opacity: 0.7; }
+.meta b { color: var(--ink); font-weight: 600; }
+
+/* parçalar */
+.head { display: flex; justify-content: space-between; align-items: center; padding: 2px 2px 0; }
+.label { margin: 0; font: 600 11px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.link { min-height: 32px; padding: 0 4px; border: 0; background: none; color: var(--accent); font: 600 13px/1 var(--sans); cursor: pointer; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { display: flex; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.tile.on { border-color: var(--accent); }
+.add {
+  flex: 1; min-width: 0; min-height: 76px; padding: 10px 12px; border: 0; background: none; color: var(--ink);
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; cursor: pointer;
+}
+.add .n { font: 500 15px/1.15 var(--sans); }
+.add .p { font: 12px/1.2 var(--mono); color: var(--muted); }
+.add .p.warn { color: var(--accent); }
+.cnt { align-self: center; padding-left: 8px; font: 600 30px/1 var(--mono); min-width: 40px; text-align: center; }
+.tile:not(.on) .cnt { color: var(--line); }
+.minus { width: 40px; border: 0; border-left: 1px solid var(--line); background: var(--soft); color: var(--ink); font: 500 22px/1 var(--sans); cursor: pointer; }
+.minus:disabled { opacity: 0.3; cursor: default; }
+.tile.edit { flex-direction: column; padding: 8px; gap: 4px; }
+.tile.edit .n { font: 500 14px/1.2 var(--sans); padding: 0 2px; }
+.tile.edit .inp input { height: 40px; padding: 0 32px 0 10px; font-size: 17px; }
+.tile.edit .inp i { bottom: 13px; }
+.reset { min-height: 76px; border: 1px dashed var(--line); border-radius: 14px; background: none; color: var(--muted); font: 500 14px/1 var(--sans); cursor: pointer; }
+.tile.dim { opacity: 0.6; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .add, .reset, .minus { transition: background 0.1s ease; }
+  .add:active { background: var(--soft); }
+}
+</style>
+</head><body>
+
+<main class="wrap" lang="tr">
+  <section class="total" aria-live="polite">
+    <div><small>Toplam</small><strong id="tAll"></strong></div>
+    <div class="split">Filament <b id="tFil"></b><br>Parça <b id="tEl"></b></div>
+  </section>
+
+  <section class="card" aria-label="Filament">
+    <div class="pair">
+      <label class="inp"><span>Makara</span><input id="spool" inputmode="decimal" autocomplete="off" placeholder="500"><i>TL</i></label>
+      <label class="inp"><span>Ürün</span><input id="grams" inputmode="decimal" autocomplete="off" placeholder="150"><i>gr</i></label>
+    </div>
+    <div class="meta"><span id="rate"></span><span id="calc"></span></div>
+  </section>
+
+  <div class="head">
+    <h2 class="label">Elektronik</h2>
+    <button class="link" id="editToggle" type="button">Fiyatlar</button>
+  </div>
+  <section class="grid" id="grid" aria-label="Elektronik parçalar"></section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var SPOOL_G = 1000;
+  var ITEMS = [['pil', 'Pil yuvası'], ['led', '3 mm LED'], ['sw', 'Switch'], ['serit', 'Şerit LED'], ['usb', 'USB kablo']];
+  var KEYS = ITEMS.map(function (i) { return i[0]; });
+  var LS_P = 'bm.prices.v1';
+  var LS_S = 'bm.session.v1';
+
+  var nf2 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var nfr = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 4 });
+  var money = function (n) { return nf2.format(n) + ' TL'; };
+  var r2 = function (n) { return Math.round((n + Number.EPSILON) * 100) / 100; };
+  var fmtIn = function (n) { return String(n).replace('.', ','); };
+
+  function parse(s) {
+    s = String(s == null ? '' : s).replace(/\s/g, '');
+    if (!s) return null;
+    if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    var n = Number(s);
+    return isFinite(n) && n >= 0 ? n : null;
+  }
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var state = { spool: 500, items: {}, grams: 150, counts: {}, editing: false };
+  KEYS.forEach(function (k) { state.items[k] = null; state.counts[k] = 0; });
+
+  var lp = lsGet(LS_P);
+  if (lp && typeof lp === 'object') {
+    if ('spool' in lp) state.spool = typeof lp.spool === 'number' ? lp.spool : null;
+    KEYS.forEach(function (k) { if (lp.items && typeof lp.items[k] === 'number') state.items[k] = lp.items[k]; });
+  }
+  var ls = lsGet(LS_S);
+  if (ls && typeof ls === 'object') {
+    state.grams = typeof ls.grams === 'number' ? ls.grams : null;
+    KEYS.forEach(function (k) { if (ls.counts && typeof ls.counts[k] === 'number') state.counts[k] = Math.max(0, Math.floor(ls.counts[k])); });
+  }
+  state.editing = KEYS.every(function (k) { return state.items[k] == null; });
+  var userToggled = false;
+
+  function savePricesLocal() { lsSet(LS_P, { spool: state.spool, items: state.items }); }
+  function saveSession() { lsSet(LS_S, { grams: state.grams, counts: state.counts }); }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = { spool: $('spool'), grams: $('grams'), rate: $('rate'), calc: $('calc'), grid: $('grid'),
+    edit: $('editToggle'), tFil: $('tFil'), tEl: $('tEl'), tAll: $('tAll') };
+
+  /* kutular */
+  var tiles = {};
+  ITEMS.forEach(function (it) {
+    var k = it[0], name = it[1];
+    var t = document.createElement('div');
+    t.className = 'tile';
+    t.innerHTML =
+      '<button class="add" type="button" aria-label="' + name + ' ekle"><span class="n">' + name + '</span><span class="p"></span></button>' +
+      '<span class="cnt">0</span>' +
+      '<button class="minus" type="button" aria-label="' + name + ' çıkar">−</button>';
+    var e = document.createElement('div');
+    e.className = 'tile edit';
+    e.hidden = true;
+    e.innerHTML = '<span class="n">' + name + '</span><label class="inp"><input inputmode="decimal" autocomplete="off" placeholder="0" aria-label="' + name + ' birim fiyatı"><i>TL</i></label>';
+    el.grid.appendChild(t);
+    el.grid.appendChild(e);
+    tiles[k] = { t: t, e: e, p: t.querySelector('.p'), cnt: t.querySelector('.cnt'), minus: t.querySelector('.minus'), inp: e.querySelector('input') };
+  });
+  var resetBtn = document.createElement('button');
+  resetBtn.type = 'button';
+  resetBtn.className = 'reset';
+  resetBtn.textContent = 'Yeni ürün';
+  el.grid.appendChild(resetBtn);
+
+  function compute() {
+    var perG = state.spool != null ? state.spool / SPOOL_G : 0;
+    var fil = r2((state.grams || 0) * perG);
+    var elec = 0;
+    KEYS.forEach(function (k) { elec += r2((state.items[k] || 0) * state.counts[k]); });
+    elec = r2(elec);
+    return { perG: perG, fil: fil, el: elec, all: r2(fil + elec) };
+  }
+  function sync(input, n) {
+    if (document.activeElement === input) return;
+    if (parse(input.value) === n) return;
+    input.value = n == null ? '' : fmtIn(n);
+  }
+
+  function render() {
+    var c = compute();
+    sync(el.spool, state.spool);
+    sync(el.grams, state.grams);
+    el.rate.textContent = state.spool == null ? '' : state.spool + ' TL / ' + SPOOL_G + ' gr = ' + nfr.format(c.perG) + ' TL/gr';
+    el.calc.innerHTML = state.grams == null ? '' : nfr.format(state.grams) + ' gr = <b>' + money(c.fil) + '</b>';
+
+    KEYS.forEach(function (k) {
+      var r = tiles[k], p = state.items[k], n = state.counts[k];
+      r.t.hidden = state.editing;
+      r.e.hidden = !state.editing;
+      r.t.classList.toggle('on', n > 0);
+      r.cnt.textContent = String(n);
+      r.minus.disabled = n === 0;
+      r.p.classList.toggle('warn', p == null);
+      r.p.textContent = p == null ? 'fiyat gir' : n > 0 ? money(r2(n * p)) : nf2.format(p) + ' TL';
+      sync(r.inp, p);
+    });
+    resetBtn.hidden = state.editing;
+    el.edit.textContent = state.editing ? 'Bitti' : 'Fiyatlar';
+    el.tFil.textContent = money(c.fil);
+    el.tEl.textContent = money(c.el);
+    el.tAll.textContent = money(c.all);
+  }
+
+  /* kalıcı kayıt: db varsa orada, yoksa bu cihazda */
+  var dbDoc = null, chain = Promise.resolve(), inflight = 0, timers = {}, pending = new Set();
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  var dbReady = (async function () {
+    try {
+      var c = window.claude;
+      if (!c || typeof c.use !== 'function') return;
+      var db = await Promise.race([c.use('db'), sleep(8000).then(function () { return null; })]);
+      if (!db) return;
+      dbDoc = db.doc('settings/prices');
+      dbDoc.onSnapshot(function (snap) {
+        if (!snap.exists || pending.size > 0 || inflight > 0) return;
+        var d = snap.data() || {};
+        if ('spool' in d) state.spool = typeof d.spool === 'number' ? d.spool : null;
+        var it = d.items || {};
+        KEYS.forEach(function (k) { if (k in it) state.items[k] = typeof it[k] === 'number' ? it[k] : null; });
+        savePricesLocal();
+        if (!userToggled) state.editing = KEYS.every(function (k) { return state.items[k] == null; });
+        render();
+      }, function () {});
+    } catch (e) {}
+  })();
+
+  async function writeDb(patch) {
+    await dbReady;
+    if (!dbDoc) return;
+    try { await dbDoc.update(patch); }
+    catch (e) {
+      if (e && e.code === 'invalid_argument') {
+        try { await dbDoc.set({ spool: state.spool, items: state.items }); } catch (e2) {}
+      }
+    }
+  }
+  function flush(k) {
+    var patch;
+    if (k === 'spool') patch = { spool: state.spool };
+    else { var o = {}; o[k] = state.items[k]; patch = { items: o }; }
+    inflight++;
+    chain = chain.then(function () { return writeDb(patch); }).catch(function () {}).then(function () { inflight--; });
+  }
+  function queue(k) {
+    pending.add(k);
+    clearTimeout(timers[k]);
+    timers[k] = setTimeout(function () { pending.delete(k); flush(k); }, 450);
+  }
+  function flushAll() {
+    Array.from(pending).forEach(function (k) { clearTimeout(timers[k]); pending.delete(k); flush(k); });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushAll(); });
+  window.addEventListener('pagehide', flushAll);
+
+  /* olaylar */
+  function clean(input) {
+    var v = input.value.replace(/[^\d.,\s]/g, '');
+    if (v !== input.value) input.value = v;
+  }
+  el.spool.addEventListener('input', function () {
+    clean(el.spool); state.spool = parse(el.spool.value); savePricesLocal(); queue('spool'); render();
+  });
+  el.grams.addEventListener('input', function () {
+    clean(el.grams); state.grams = parse(el.grams.value); saveSession(); render();
+  });
+  KEYS.forEach(function (k) {
+    var r = tiles[k];
+    r.t.querySelector('.add').addEventListener('click', function () { state.counts[k]++; saveSession(); render(); });
+    r.minus.addEventListener('click', function () { state.counts[k] = Math.max(0, state.counts[k] - 1); saveSession(); render(); });
+    r.inp.addEventListener('input', function () {
+      clean(r.inp); state.items[k] = parse(r.inp.value); savePricesLocal(); queue(k); render();
+    });
+  });
+  el.edit.addEventListener('click', function () {
+    userToggled = true;
+    state.editing = !state.editing;
+    render();
+    if (!state.editing) flushAll();
+  });
+  resetBtn.addEventListener('click', function () {
+    state.grams = null;
+    KEYS.forEach(function (k) { state.counts[k] = 0; });
+    saveSession();
+    render();
+    el.grams.focus();
+  });
+
+  render();
+})();
+</script>
+
+</body></html>
